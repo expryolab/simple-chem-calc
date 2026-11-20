@@ -6,11 +6,8 @@ import {
   MainEffectsChart,
   type FactorEffect,
 } from "@/app/exp-design/components/OrthogonalArrayCharts";
+import { formatContribution } from "@/app/exp-design/components/format";
 import { computeL9Anova, L9, L9_COLUMN_COUNT } from "../anova";
-
-/** 寄与率の表示。結果がすべて同じ値（全体平方和0）のときは計算できないので「-」 */
-const formatContribution = (value: number): string =>
-  Number.isFinite(value) ? `${value.toFixed(2)}%` : "-";
 
 type Factor = {
   id: string;
