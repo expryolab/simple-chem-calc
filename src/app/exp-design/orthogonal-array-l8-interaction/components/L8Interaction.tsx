@@ -4,9 +4,10 @@ import React, { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import {
   ContributionChart,
+  type FactorEffect,
   InteractionChart,
   MainEffectsChart,
-} from "@/app/exp-design/components/L8Charts";
+} from "@/app/exp-design/components/OrthogonalArrayCharts";
 import { L8 } from "../../orthogonal-array-l8/anova";
 import {
   assignColumns,
@@ -171,11 +172,16 @@ export default function L8Interaction() {
   }, [results, factors, factorColumns, pairs]);
 
   // グラフ用：因子の水準ラベルを添える
-  const chartEffects = (anovaTable?.factorEffects ?? []).map((f, idx) => ({
-    ...f,
-    level1: factors[idx].level1,
-    level2: factors[idx].level2,
-  }));
+  const chartEffects: FactorEffect[] = (anovaTable?.factorEffects ?? []).map(
+    (f, idx) => ({
+      name: f.name,
+      contribution: f.contribution,
+      levels: [
+        { label: factors[idx].level1, mean: f.mean1 },
+        { label: factors[idx].level2, mean: f.mean2 },
+      ],
+    }),
+  );
 
   // 交互作用図の縦軸は全図で共通にして、線の開き具合を比べられるようにする
   const allCellMeans = (anovaTable?.interactionEffects ?? []).flatMap((x) =>

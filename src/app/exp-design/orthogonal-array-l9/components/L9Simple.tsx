@@ -1,19 +1,16 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import {
+  ContributionChart,
+  MainEffectsChart,
+  type FactorEffect,
+} from "@/app/exp-design/components/OrthogonalArrayCharts";
+import { computeL9Anova, L9, L9_COLUMN_COUNT } from "../anova";
 
-// L9(3^4) 直交表 — 9ラン × 4列。値は水準(1/2/3)
-const L9: readonly (1 | 2 | 3)[][] = [
-  [1, 1, 1, 1],
-  [1, 2, 2, 2],
-  [1, 3, 3, 3],
-  [2, 1, 2, 3],
-  [2, 2, 3, 1],
-  [2, 3, 1, 2],
-  [3, 1, 3, 2],
-  [3, 2, 1, 3],
-  [3, 3, 2, 1],
-] as const;
+/** 寄与率の表示。結果がすべて同じ値（全体平方和0）のときは計算できないので「-」 */
+const formatContribution = (value: number): string =>
+  Number.isFinite(value) ? `${value.toFixed(2)}%` : "-";
 
 type Factor = {
   id: string;
@@ -46,53 +43,30 @@ export default function L9Simple() {
     return { header, rows };
   }, [factors]);
 
-  const anovaTable = useMemo(() => {
-    const validResults = results.filter((r) => r !== null) as number[];
-    if (validResults.length !== 9 || factors.length === 0) return null;
+  const anovaTable = useMemo(
+    () =>
+      computeL9Anova(
+        results,
+        factors.map((f) => f.name),
+      ),
+    [results, factors],
+  );
 
-    const grandMean = validResults.reduce((a, b) => a + b, 0) / 9;
-    const totalSS = validResults.reduce(
-      (sum, val) => sum + Math.pow(val - grandMean, 2),
-      0,
-    );
-
-    const factorEffects = factors.map((factor, colIdx) => {
-      const byLevel: Record<1 | 2 | 3, number[]> = { 1: [], 2: [], 3: [] };
-      L9.forEach((row, runIdx) => {
-        byLevel[row[colIdx]].push(validResults[runIdx]);
-      });
-
-      const mean = (arr: number[]) => arr.reduce((a, b) => a + b, 0) / arr.length;
-      const mean1 = mean(byLevel[1]);
-      const mean2 = mean(byLevel[2]);
-      const mean3 = mean(byLevel[3]);
-
-      const ss =
-        byLevel[1].length * Math.pow(mean1 - grandMean, 2) +
-        byLevel[2].length * Math.pow(mean2 - grandMean, 2) +
-        byLevel[3].length * Math.pow(mean3 - grandMean, 2);
-
-      const df = 2; // 3水準 - 1
-      const ms = ss / df;
-
-      return { name: factor.name, ss, df, ms, mean1, mean2, mean3 };
-    });
-
-    const factorSS = factorEffects.reduce((sum, f) => sum + f.ss, 0);
-    const errorSS = totalSS - factorSS;
-    const errorDf = 8 - 2 * factors.length; // 全体df=8, 各因子df=2
-    const errorMs = errorDf > 0 ? errorSS / errorDf : 0;
-
-    const contributions = factorEffects.map((f) => ({
-      ...f,
-      contribution: (f.ss / totalSS) * 100,
-    }));
-
-    return { factorEffects: contributions, totalSS, errorSS, errorDf, errorMs, grandMean };
-  }, [results, factors]);
+  // グラフ用：水準ラベルを平均値に添える
+  const chartEffects: FactorEffect[] = (anovaTable?.factorEffects ?? []).map(
+    (f, idx) => ({
+      name: f.name,
+      contribution: f.contribution,
+      levels: [
+        { label: factors[idx].level1, mean: f.means[0] },
+        { label: factors[idx].level2, mean: f.means[1] },
+        { label: factors[idx].level3, mean: f.means[2] },
+      ],
+    }),
+  );
 
   const addFactor = () => {
-    if (factors.length >= 4) return;
+    if (factors.length >= L9_COLUMN_COUNT) return;
     const idx = factors.length;
     setFactors((prev) => [
       ...prev,
@@ -124,7 +98,7 @@ export default function L9Simple() {
           <h2 className="font-semibold">因子の定義</h2>
           <button
             onClick={addFactor}
-            disabled={factors.length >= 4}
+            disabled={factors.length >= L9_COLUMN_COUNT}
             className="px-3 py-1.5 rounded-lg bg-gray-900 text-white text-sm disabled:opacity-40"
           >
             因子を追加
@@ -172,7 +146,7 @@ export default function L9Simple() {
             </div>
           ))}
         </div>
-        {factors.length >= 4 && (
+        {factors.length >= L9_COLUMN_COUNT && (
           <p className="mt-2 text-xs text-gray-500">
             これ以上は追加できません（L9の列は4つまで）。
           </p>
@@ -268,7 +242,7 @@ export default function L9Simple() {
                     <td className="text-right py-2 px-3">{factor.df}</td>
                     <td className="text-right py-2 px-3">{factor.ms.toFixed(3)}</td>
                     <td className="text-right py-2 px-3">
-                      {factor.contribution.toFixed(2)}%
+                      {formatContribution(factor.contribution)}
                     </td>
                   </tr>
                 ))}
@@ -283,7 +257,7 @@ export default function L9Simple() {
                       {anovaTable.errorMs.toFixed(3)}
                     </td>
                     <td className="text-right py-2 px-3">
-                      {((anovaTable.errorSS / anovaTable.totalSS) * 100).toFixed(2)}%
+                      {formatContribution(anovaTable.errorContribution)}
                     </td>
                   </tr>
                 )}
@@ -312,24 +286,62 @@ export default function L9Simple() {
                       <span className="text-gray-600">
                         水準1 ({factors[idx].level1}):
                       </span>
-                      <span className="font-medium">{factor.mean1.toFixed(3)}</span>
+                      <span className="font-medium">{factor.means[0].toFixed(3)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">
                         水準2 ({factors[idx].level2}):
                       </span>
-                      <span className="font-medium">{factor.mean2.toFixed(3)}</span>
+                      <span className="font-medium">{factor.means[1].toFixed(3)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">
                         水準3 ({factors[idx].level3}):
                       </span>
-                      <span className="font-medium">{factor.mean3.toFixed(3)}</span>
+                      <span className="font-medium">{factor.means[2].toFixed(3)}</span>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
+          </div>
+        </section>
+      )}
+
+      {/* グラフ */}
+      {anovaTable && (
+        <section className="bg-white rounded-2xl shadow p-4 space-y-6">
+          <h2 className="font-semibold">グラフ</h2>
+          <div>
+            <h3 className="font-semibold text-sm">要因効果図</h3>
+            <p className="text-xs text-gray-500 mt-1">
+              各因子の水準1→水準2→水準3の平均を結んだ線です。上下の幅が大きいほど結果への影響が大きい因子です。3水準なので、途中の水準で最大・最小になる（山型・谷型の）効果も読み取れます。破線は全体平均。
+            </p>
+            <div className="mt-3 overflow-x-auto">
+              <MainEffectsChart
+                effects={chartEffects}
+                grandMean={anovaTable.grandMean}
+              />
+            </div>
+          </div>
+          <div>
+            <h3 className="font-semibold text-sm">寄与率</h3>
+            {anovaTable.totalSS > 0 ? (
+              <div className="mt-3">
+                <ContributionChart
+                  effects={chartEffects}
+                  errorContribution={
+                    anovaTable.errorDf > 0
+                      ? Math.max(0, anovaTable.errorContribution)
+                      : null
+                  }
+                />
+              </div>
+            ) : (
+              <p className="text-xs text-gray-500 mt-1">
+                結果がすべて同じ値のため、寄与率は計算できません。
+              </p>
+            )}
           </div>
         </section>
       )}
@@ -344,6 +356,9 @@ export default function L9Simple() {
           <li>実験結果を全て入力すると分散分析表が自動表示されます。</li>
           <li>平方和(SS)、寄与率を確認できます。</li>
           <li>各因子の自由度は2（3水準 - 1）。</li>
+          <li>
+            分散分析表の下に、要因効果図と寄与率のグラフを表示します。4因子（全列使用）のときは誤差の自由度が0になるため、寄与率グラフに誤差は出ません。
+          </li>
         </ul>
       </details>
     </div>

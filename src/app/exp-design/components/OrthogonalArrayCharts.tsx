@@ -2,12 +2,17 @@
 
 import { formatTick, niceAxis } from "@/utils/chartAxis";
 
+export type FactorLevel = {
+  /** 水準のラベル（例: 低、60℃） */
+  label: string;
+  /** その水準の平均値 */
+  mean: number;
+};
+
 export type FactorEffect = {
   name: string;
-  level1: string;
-  level2: string;
-  mean1: number;
-  mean2: number;
+  /** 水準1, 水準2, ... の順（L8は2水準、L9は3水準） */
+  levels: readonly FactorLevel[];
   contribution: number;
 };
 
@@ -16,10 +21,11 @@ const truncate = (text: string, max: number): string =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
 // ---------------------------------------------------------------------------
-// 要因効果図：因子ごとに水準1→水準2の平均を結ぶ。縦軸は全因子共通。
+// 要因効果図：因子ごとに水準1→水準2(→水準3)の平均を結ぶ。縦軸は全因子共通。
 // ---------------------------------------------------------------------------
 
-const ME_SLOT = 120;
+/** 1水準あたりの横幅。2水準なら1因子120px、3水準なら180px */
+const ME_LEVEL_WIDTH = 60;
 const ME_HEIGHT = 300;
 const ME_PAD = { top: 16, right: 16, bottom: 56, left: 64 };
 
@@ -29,17 +35,29 @@ type MainEffectsProps = {
 };
 
 export const MainEffectsChart = ({ effects, grandMean }: MainEffectsProps) => {
-  const width = ME_PAD.left + effects.length * ME_SLOT + ME_PAD.right;
+  // 因子ごとの幅は水準数の最大で揃える
+  const levelCount = Math.max(2, ...effects.map((e) => e.levels.length));
+  const slot = levelCount * ME_LEVEL_WIDTH;
+  // 水準のラベルは隣と重ならない長さまで（12pxの文字で1水準60px）
+  const labelMax = levelCount <= 2 ? 5 : 4;
+
+  const width = ME_PAD.left + effects.length * slot + ME_PAD.right;
   const plotH = ME_HEIGHT - ME_PAD.top - ME_PAD.bottom;
   const bottom = ME_PAD.top + plotH;
   const right = width - ME_PAD.right;
 
-  const values = [grandMean, ...effects.flatMap((e) => [e.mean1, e.mean2])];
+  const values = [
+    grandMean,
+    ...effects.flatMap((e) => e.levels.map((l) => l.mean)),
+  ];
   const yAxis = niceAxis(Math.min(...values), Math.max(...values));
   const sy = (y: number): number =>
     ME_PAD.top + plotH - ((y - yAxis.min) / (yAxis.max - yAxis.min)) * plotH;
 
-  const slotX = (i: number): number => ME_PAD.left + i * ME_SLOT;
+  const slotX = (i: number): number => ME_PAD.left + i * slot;
+  // 水準jの横位置。2水準なら因子の幅の 1/4・3/4、3水準なら 1/6・3/6・5/6
+  const levelX = (i: number, j: number, n: number): number =>
+    slotX(i) + (slot * (j + 0.5)) / n;
 
   return (
     <svg
@@ -119,19 +137,17 @@ export const MainEffectsChart = ({ effects, grandMean }: MainEffectsProps) => {
       </line>
 
       {effects.map((e, i) => {
-        const x1 = slotX(i) + ME_SLOT * 0.25;
-        const x2 = slotX(i) + ME_SLOT * 0.75;
-        const points = [
-          { x: x1, y: e.mean1, label: e.level1 },
-          { x: x2, y: e.mean2, label: e.level2 },
-        ];
+        const n = e.levels.length;
+        const points = e.levels.map((l, j) => ({
+          ...l,
+          x: levelX(i, j, n),
+          y: sy(l.mean),
+        }));
         return (
           <g key={`f-${i}`}>
-            <line
-              x1={x1}
-              y1={sy(e.mean1)}
-              x2={x2}
-              y2={sy(e.mean2)}
+            <polyline
+              points={points.map((p) => `${p.x},${p.y}`).join(" ")}
+              fill="none"
               className="stroke-indigo-500"
               strokeWidth={2}
             />
@@ -139,12 +155,12 @@ export const MainEffectsChart = ({ effects, grandMean }: MainEffectsProps) => {
               <g key={j}>
                 <circle
                   cx={p.x}
-                  cy={sy(p.y)}
+                  cy={p.y}
                   r={5}
                   className="fill-indigo-600 stroke-white"
                   strokeWidth={1.5}
                 >
-                  <title>{`${e.name} 水準${j + 1} (${p.label}): ${p.y.toFixed(3)}`}</title>
+                  <title>{`${e.name} 水準${j + 1} (${p.label}): ${p.mean.toFixed(3)}`}</title>
                 </circle>
                 <text
                   x={p.x}
@@ -152,17 +168,17 @@ export const MainEffectsChart = ({ effects, grandMean }: MainEffectsProps) => {
                   textAnchor="middle"
                   className="fill-gray-600 text-[12px]"
                 >
-                  {truncate(p.label, 5)}
+                  {truncate(p.label, labelMax)}
                 </text>
               </g>
             ))}
             <text
-              x={slotX(i) + ME_SLOT / 2}
+              x={slotX(i) + slot / 2}
               y={bottom + 40}
               textAnchor="middle"
               className="fill-gray-800 text-[13px] font-medium"
             >
-              {truncate(e.name, 8)}
+              {truncate(e.name, levelCount <= 2 ? 8 : 12)}
             </text>
           </g>
         );

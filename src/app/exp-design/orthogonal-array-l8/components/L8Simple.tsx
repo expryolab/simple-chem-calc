@@ -5,8 +5,9 @@ import React, { useMemo, useState } from "react";
 import { computeL8Anova, L8 } from "../anova";
 import {
   ContributionChart,
+  type FactorEffect,
   MainEffectsChart,
-} from "@/app/exp-design/components/L8Charts";
+} from "@/app/exp-design/components/OrthogonalArrayCharts";
 
 /**
  * L8(2^7) 直交表 — 超シンプル版
@@ -64,11 +65,16 @@ export default function L8Simple() {
   );
 
   // グラフ用：水準ラベルを効果に添える
-  const chartEffects = (anovaTable?.factorEffects ?? []).map((f, idx) => ({
-    ...f,
-    level1: factors[idx].level1,
-    level2: factors[idx].level2,
-  }));
+  const chartEffects: FactorEffect[] = (anovaTable?.factorEffects ?? []).map(
+    (f, idx) => ({
+      name: f.name,
+      contribution: f.contribution,
+      levels: [
+        { label: factors[idx].level1, mean: f.mean1 },
+        { label: factors[idx].level2, mean: f.mean2 },
+      ],
+    }),
+  );
 
   // 便利関数
   const addFactor = () => {
