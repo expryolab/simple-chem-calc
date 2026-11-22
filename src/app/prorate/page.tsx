@@ -5,17 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { MdOutlineCancel } from "react-icons/md";
 import { SubmitHandler, useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
-
-type ResultItem = {
-  title: string;
-  percent: number;
-  amount: number;
-};
-
-type Result = {
-  desiredTotal: number;
-  items: ResultItem[];
-};
+import { calcAmounts, type ProrateResult } from "./calc";
 
 export const schema = z.object({
   inputs: z
@@ -35,7 +25,10 @@ type FormValues = z.infer<typeof schema>;
 
 const Page = () => {
   const [desiredTotal, setDesiredTotal] = useState<string>("");
-  const [result, setResult] = useState<Result>({ desiredTotal: 0, items: [] });
+  const [result, setResult] = useState<ProrateResult>({
+    desiredTotal: 0,
+    items: [],
+  });
 
   const {
     control,
@@ -58,23 +51,15 @@ const Page = () => {
     name: "inputs", // 配列の名前
   });
   const onSubmit: SubmitHandler<FormValues> = (data) => {
-    const totalNumeric = Number(desiredTotal);
-
-    const items: ResultItem[] = data.inputs.map((item) => ({
-      title: item.inputTitle,
-      percent: Number(item.inputValue),
-      amount: 0,
-    }));
-
-    const itemsWithAmount = items.map((item) => ({
-      ...item,
-      amount: isNaN(totalNumeric) ? 0 : (item.percent / 100) * totalNumeric,
-    }));
-
-    setResult({
-      desiredTotal: isNaN(totalNumeric) ? 0 : totalNumeric,
-      items: itemsWithAmount,
-    });
+    setResult(
+      calcAmounts(
+        Number(desiredTotal),
+        data.inputs.map((item) => ({
+          title: item.inputTitle,
+          percent: Number(item.inputValue),
+        })),
+      ),
+    );
   };
 
   const addInput = () => {
@@ -92,10 +77,14 @@ const Page = () => {
       <div className="flex flex-col md:flex-row">
         <div>
           <div className="mb-4">
-            <label className="font-bold border-b-[3px] border-black inline-block mb-2 w-46 mr-2">
+            <label
+              htmlFor="desiredTotal"
+              className="font-bold border-b-[3px] border-black inline-block mb-2 w-46 mr-2"
+            >
               希望合計量
             </label>
             <input
+              id="desiredTotal"
               className="border border-gray-900 border-solid rounded-lg w-36"
               value={desiredTotal}
               onChange={(e) => setDesiredTotal(e.target.value)}
@@ -114,12 +103,14 @@ const Page = () => {
               <div key={index} className="flex flex-row items-center my-2">
                 <div className="mr-2">
                   <input
+                    aria-label={`${index + 1}行目の項目名`}
                     className="border border-gray-900 border-solid rounded-lg w-46"
                     {...register(`inputs.${index}.inputTitle`)}
                   />
                 </div>
                 <div>
                   <input
+                    aria-label={`${index + 1}行目の割合`}
                     className="border border-gray-900 border-solid rounded-lg w-36"
                     {...register(`inputs.${index}.inputValue`)}
                   />
@@ -127,7 +118,12 @@ const Page = () => {
                     <p className="text-red-500">半角数字のみです。</p>
                   )}
                 </div>
-                <button className="ml-2" onClick={() => removeInput(index)}>
+                <button
+                  type="button"
+                  aria-label={`${index + 1}行目を削除`}
+                  className="ml-2"
+                  onClick={() => removeInput(index)}
+                >
                   <MdOutlineCancel size={25} />
                 </button>
               </div>

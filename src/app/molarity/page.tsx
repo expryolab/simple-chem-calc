@@ -31,12 +31,13 @@ const Page = () => {
         noValidate
       >
         <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
-          <label className="text-lg md:w-48 md:text-right">質量 (g)：</label>
+          <label htmlFor="mass" className="text-lg md:w-48 md:text-right">質量 (g)：</label>
           <div className="flex flex-col">
             <input
               className="w-full h-9 border border-gray-900 border-solid rounded-lg text-lg px-2 md:w-48"
               inputMode="decimal"
               placeholder="例: 5.85"
+              id="mass"
               {...register("mass")}
             />
             {errors.mass?.message && (
@@ -45,7 +46,7 @@ const Page = () => {
           </div>
         </div>
         <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
-          <label className="text-lg md:w-48 md:text-right">
+          <label htmlFor="molecularWeight" className="text-lg md:w-48 md:text-right">
             分子量 (g/mol)：
           </label>
           <div className="flex flex-col">
@@ -53,6 +54,7 @@ const Page = () => {
               className="w-full h-9 border border-gray-900 border-solid rounded-lg text-lg px-2 md:w-48"
               inputMode="decimal"
               placeholder="例: 58.44"
+              id="molecularWeight"
               {...register("molecularWeight")}
             />
             {errors.molecularWeight?.message && (
@@ -63,12 +65,13 @@ const Page = () => {
           </div>
         </div>
         <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
-          <label className="text-lg md:w-48 md:text-right">溶液量 (mL)：</label>
+          <label htmlFor="volume" className="text-lg md:w-48 md:text-right">溶液量 (mL)：</label>
           <div className="flex flex-col">
             <input
               className="w-full h-9 border border-gray-900 border-solid rounded-lg text-lg px-2 md:w-48"
               inputMode="decimal"
               placeholder="例: 1000"
+              id="volume"
               {...register("volume")}
             />
             {errors.volume?.message && (

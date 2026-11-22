@@ -5,18 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { MdOutlineCancel } from "react-icons/md";
 import { SubmitHandler, useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
-
-type ResultItem = {
-  title: string;
-  phr: number;
-  percent: number;
-};
-
-type Result = {
-  baseTitle: string;
-  basePercent: number;
-  items: ResultItem[];
-};
+import { calcPhr, type PhrResult } from "./calc";
 
 export const schema = z.object({
   inputs: z
@@ -37,7 +26,7 @@ type FormValues = z.infer<typeof schema>;
 const Page = () => {
   const [baseTitle, setBaseTitle] = useState<string>("");
   const [baseValue, setBaseValue] = useState<string>("");
-  const [result, setResult] = useState<Result>({
+  const [result, setResult] = useState<PhrResult>({
     baseTitle: "",
     basePercent: 0,
     items: [],
@@ -65,32 +54,23 @@ const Page = () => {
   });
 
   const onSubmit: SubmitHandler<FormValues> = (data) => {
-    const baseNumeric = Number(baseValue);
+    const calc = calcPhr(
+      baseTitle,
+      baseValue,
+      data.inputs.map((item) => ({
+        title: item.inputTitle,
+        value: Number(item.inputValue),
+      })),
+    );
 
-    if (baseTitle.trim() === "" || baseValue.trim() === "") {
-      setCalcError("基準の項目名と数量を入力してください。");
-      setResult({ baseTitle: "", basePercent: 0, items: [] });
-      return;
-    }
-
-    if (isNaN(baseNumeric) || baseNumeric === 0) {
-      setCalcError("基準の数量には0以外の数値を入力してください。");
+    if (!calc.ok) {
+      setCalcError(calc.error);
       setResult({ baseTitle: "", basePercent: 0, items: [] });
       return;
     }
 
     setCalcError(null);
-
-    const itemValues = data.inputs.map((item) => Number(item.inputValue));
-    const total = baseNumeric + itemValues.reduce((acc, v) => acc + v, 0);
-
-    const items: ResultItem[] = data.inputs.map((item, idx) => ({
-      title: item.inputTitle,
-      phr: (itemValues[idx] / baseNumeric) * 100,
-      percent: (itemValues[idx] / total) * 100,
-    }));
-
-    setResult({ baseTitle, basePercent: (baseNumeric / total) * 100, items });
+    setResult(calc.result);
   };
 
   const addInput = () => {
@@ -108,20 +88,28 @@ const Page = () => {
       <div className="flex flex-col md:flex-row">
         <div>
           <div className="mb-4">
-            <label className="font-bold border-b-[3px] border-black inline-block mb-2 w-46 mr-2">
+            <label
+              htmlFor="baseTitle"
+              className="font-bold border-b-[3px] border-black inline-block mb-2 w-46 mr-2"
+            >
               基準の項目名
             </label>
             <input
+              id="baseTitle"
               className="border border-gray-900 border-solid rounded-lg w-46"
               value={baseTitle}
               onChange={(e) => setBaseTitle(e.target.value)}
             />
           </div>
           <div className="mb-4">
-            <label className="font-bold border-b-[3px] border-black inline-block mb-2 w-46 mr-2">
+            <label
+              htmlFor="baseValue"
+              className="font-bold border-b-[3px] border-black inline-block mb-2 w-46 mr-2"
+            >
               基準の数量(=100)
             </label>
             <input
+              id="baseValue"
               className="border border-gray-900 border-solid rounded-lg w-36"
               value={baseValue}
               onChange={(e) => setBaseValue(e.target.value)}
@@ -140,12 +128,14 @@ const Page = () => {
               <div key={index} className="flex flex-row items-center my-2">
                 <div className="mr-2">
                   <input
+                    aria-label={`${index + 1}行目の項目名`}
                     className="border border-gray-900 border-solid rounded-lg w-46"
                     {...register(`inputs.${index}.inputTitle`)}
                   />
                 </div>
                 <div>
                   <input
+                    aria-label={`${index + 1}行目の数量`}
                     className="border border-gray-900 border-solid rounded-lg w-36"
                     {...register(`inputs.${index}.inputValue`)}
                   />
@@ -153,7 +143,12 @@ const Page = () => {
                     <p className="text-red-500">半角数字のみです。</p>
                   )}
                 </div>
-                <button className="ml-2" onClick={() => removeInput(index)}>
+                <button
+                  type="button"
+                  aria-label={`${index + 1}行目を削除`}
+                  className="ml-2"
+                  onClick={() => removeInput(index)}
+                >
                   <MdOutlineCancel size={25} />
                 </button>
               </div>
