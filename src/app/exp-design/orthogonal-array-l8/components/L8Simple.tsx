@@ -3,7 +3,12 @@
 //生成AIコード
 import React, { useMemo, useState } from "react";
 import { computeL8Anova, L8 } from "../anova";
-import { ContributionChart, MainEffectsChart } from "./L8Charts";
+import {
+  ContributionChart,
+  type FactorEffect,
+  MainEffectsChart,
+} from "@/app/exp-design/components/OrthogonalArrayCharts";
+import { formatContribution } from "@/app/exp-design/components/format";
 
 /**
  * L8(2^7) 直交表 — 超シンプル版
@@ -61,11 +66,16 @@ export default function L8Simple() {
   );
 
   // グラフ用：水準ラベルを効果に添える
-  const chartEffects = (anovaTable?.factorEffects ?? []).map((f, idx) => ({
-    ...f,
-    level1: factors[idx].level1,
-    level2: factors[idx].level2,
-  }));
+  const chartEffects: FactorEffect[] = (anovaTable?.factorEffects ?? []).map(
+    (f, idx) => ({
+      name: f.name,
+      contribution: f.contribution,
+      levels: [
+        { label: factors[idx].level1, mean: f.mean1 },
+        { label: factors[idx].level2, mean: f.mean2 },
+      ],
+    }),
+  );
 
   // 便利関数
   const addFactor = () => {
@@ -257,7 +267,7 @@ export default function L8Simple() {
                       {factor.ms.toFixed(3)}
                     </td>
                     <td className="text-right py-2 px-3">
-                      {factor.contribution.toFixed(2)}%
+                      {formatContribution(factor.contribution)}
                     </td>
                     <td className="text-right py-2 px-3">
                       {factor.effect > 0 ? "+" : ""}
@@ -278,11 +288,9 @@ export default function L8Simple() {
                       {anovaTable.errorMs.toFixed(3)}
                     </td>
                     <td className="text-right py-2 px-3">
-                      {(
-                        (anovaTable.errorSS / anovaTable.totalSS) *
-                        100
-                      ).toFixed(2)}
-                      %
+                      {formatContribution(
+                        (anovaTable.errorSS / anovaTable.totalSS) * 100,
+                      )}
                     </td>
                     <td className="text-right py-2 px-3">-</td>
                   </tr>

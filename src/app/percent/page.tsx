@@ -1,7 +1,8 @@
 "use client";
 import { Button } from "@/components/ui/Button";
-import { unitOptions, toGrams, formatResult } from "@/utils/chemistry";
+import { unitOptions, formatResult } from "@/utils/chemistry";
 import type { Unit } from "@/utils/chemistry";
+import { calcMassPercent, type MassPercentResult } from "./calc";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
@@ -26,7 +27,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 const Page = () => {
-  const [result, setResult] = useState<number | null>(null);
+  const [result, setResult] = useState<MassPercentResult | null>(null);
   const [unit, setUnit] = useState<FormUnits>({
     soluteUnit: "g",
     solventUnit: "g",
@@ -42,15 +43,14 @@ const Page = () => {
   });
 
   const onSubmit: SubmitHandler<FormValues> = (data) => {
-    const soluteG = toGrams(Number(data.solute), unit.soluteUnit);
-    const solventG = toGrams(Number(data.solvent), unit.solventUnit);
-
-    if (solventG === 0) {
-      setResult(null);
-      return;
-    }
-
-    setResult((soluteG / solventG) * 100);
+    setResult(
+      calcMassPercent(
+        Number(data.solute),
+        unit.soluteUnit,
+        Number(data.solvent),
+        unit.solventUnit,
+      ),
+    );
   };
 
   return (
@@ -59,12 +59,16 @@ const Page = () => {
 
       <form className="space-y-3" onSubmit={handleSubmit(onSubmit)}>
         <div>
-          <label className="text-lg mr-2">溶質の量：</label>
+          <label htmlFor="solute" className="text-lg mr-2">
+            溶質の量：
+          </label>
           <input
+            id="solute"
             className="border border-gray-900 border-solid rounded-lg w-36 h-8 text-lg"
             {...register("solute")}
           />
           <select
+            aria-label="溶質の単位"
             className="border border-gray-900 border-solid rounded-lg h-8 text-lg ml-2"
             value={unit.soluteUnit}
             onChange={(e) =>
@@ -83,12 +87,16 @@ const Page = () => {
         </div>
 
         <div>
-          <label className="text-lg mr-2">溶媒の量：</label>
+          <label htmlFor="solvent" className="text-lg mr-2">
+            溶媒の量：
+          </label>
           <input
+            id="solvent"
             className="border border-gray-900 border-solid rounded-lg w-36 h-8 text-lg"
             {...register("solvent")}
           />
           <select
+            aria-label="溶媒の単位"
             className="border border-gray-900 border-solid rounded-lg h-8 text-lg ml-2"
             value={unit.solventUnit}
             onChange={(e) =>
@@ -119,11 +127,11 @@ const Page = () => {
               <div className="space-y-1">
                 <p className="text-gray-700">
                   <span className="font-bold">濃度:</span>{" "}
-                  {formatResult(result)}%
+                  {formatResult(result.percent)}%
                 </p>
                 <p className="text-gray-700">
                   <span className="font-bold">ppm:</span>{" "}
-                  {formatResult(result * 10000)} ppm
+                  {formatResult(result.ppm)} ppm
                 </p>
               </div>
             )}

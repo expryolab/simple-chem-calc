@@ -5,17 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { MdOutlineCancel } from "react-icons/md";
 import { SubmitHandler, useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
-
-type ResultItem = {
-  title: string;
-  value: number;
-  percent: number;
-};
-
-type Result = {
-  total: number;
-  items: ResultItem[];
-};
+import { calcProportions, type ProportionResult } from "./calc";
 
 export const schema = z.object({
   inputs: z
@@ -34,7 +24,10 @@ export const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 const Page = () => {
-  const [result, setResult] = useState<Result>({ total: 0, items: [] });
+  const [result, setResult] = useState<ProportionResult>({
+    total: 0,
+    items: [],
+  });
 
   const {
     control,
@@ -57,19 +50,14 @@ const Page = () => {
     name: "inputs", // 配列の名前
   });
   const onSubmit: SubmitHandler<FormValues> = (data) => {
-    const items: ResultItem[] = data.inputs.map((item) => ({
-      title: item.inputTitle,
-      value: Number(item.inputValue),
-      percent: 0,
-    }));
-
-    const total = items.reduce((acc, cur) => acc + cur.value, 0);
-    const itemsWithPercent = items.map((item) => ({
-      ...item,
-      percent: total === 0 ? 0 : (item.value / total) * 100,
-    }));
-
-    setResult({ total, items: itemsWithPercent });
+    setResult(
+      calcProportions(
+        data.inputs.map((item) => ({
+          title: item.inputTitle,
+          value: Number(item.inputValue),
+        })),
+      ),
+    );
   };
 
   const addInput = () => {
@@ -99,12 +87,14 @@ const Page = () => {
               <div key={index} className="flex flex-row items-center my-2">
                 <div className="mr-2">
                   <input
+                    aria-label={`${index + 1}行目の項目名`}
                     className="border border-gray-900 border-solid rounded-lg w-46"
                     {...register(`inputs.${index}.inputTitle`)}
                   />
                 </div>
                 <div>
                   <input
+                    aria-label={`${index + 1}行目の値`}
                     className="border border-gray-900 border-solid rounded-lg w-36"
                     {...register(`inputs.${index}.inputValue`)}
                   />
@@ -112,7 +102,12 @@ const Page = () => {
                     <p className="text-red-500">半角数字のみです。</p>
                   )}
                 </div>
-                <button className="ml-2" onClick={() => removeInput(index)}>
+                <button
+                  type="button"
+                  aria-label={`${index + 1}行目を削除`}
+                  className="ml-2"
+                  onClick={() => removeInput(index)}
+                >
                   <MdOutlineCancel size={25} />
                 </button>
               </div>

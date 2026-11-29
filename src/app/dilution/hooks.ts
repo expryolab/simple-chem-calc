@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
+import { calcDilution } from "./calc";
 
 type FormValues = z.infer<typeof schema>;
 
@@ -45,44 +46,20 @@ export const useDilutionForm = () => {
   });
 
   const onSubmit: SubmitHandler<FormValues> = (data) => {
-    const desiredVolumeNum = parseFloat(data.desiredVolume);
-    const desiredConcNum = parseFloat(data.desiredConcentration);
-    const stockConcNum = parseFloat(data.stockConcentration);
+    const calc = calcDilution(
+      parseFloat(data.desiredVolume),
+      parseFloat(data.desiredConcentration),
+      parseFloat(data.stockConcentration),
+    );
 
-    if (
-      !Number.isFinite(desiredVolumeNum) ||
-      !Number.isFinite(desiredConcNum) ||
-      !Number.isFinite(stockConcNum)
-    ) {
-      setCalcState({
-        ...initialCalcState,
-        calcError: "数値を入力してください。",
-      });
+    if (!calc.ok) {
+      setCalcState({ ...initialCalcState, calcError: calc.error });
       return;
     }
-
-    if (stockConcNum === 0) {
-      setCalcState({
-        ...initialCalcState,
-        calcError: "原液の濃度が0のため計算できません。",
-      });
-      return;
-    }
-
-    if (stockConcNum < desiredConcNum) {
-      setCalcState({
-        ...initialCalcState,
-        calcError: "原液の濃度が希釈後より低いため計算できません。",
-      });
-      return;
-    }
-
-    const required = (desiredConcNum * desiredVolumeNum) / stockConcNum;
-    const diluent = desiredVolumeNum - required;
 
     setCalcState({
-      requiredStockVolume: required,
-      requiredDiluentVolume: diluent >= 0 ? diluent : null,
+      requiredStockVolume: calc.result.stockVolume,
+      requiredDiluentVolume: calc.result.diluentVolume,
       calcError: null,
     });
   };

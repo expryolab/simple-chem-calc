@@ -101,10 +101,23 @@ describe("L8Simple", () => {
     expect(within(contribution).getByText("71.6%")).toBeInTheDocument();
   });
 
-  test("結果がすべて同じ値だと寄与率グラフの代わりに説明を表示する", async () => {
+  test("結果がすべて同じ値だと寄与率は「-」になり、グラフの代わりに説明を表示する", async () => {
     const user = userEvent.setup();
     render(<L8Simple />);
     await enterResults(user, Array(8).fill("50"));
+
+    // 分散分析表の寄与率は NaN% ではなく「-」
+    const anova = sectionOf("分散分析表（ANOVA）");
+    expect(anova).not.toHaveTextContent("NaN");
+    const cells = (name: string) =>
+      Array.from(
+        within(anova)
+          .getAllByRole("row")
+          .find((r) => r.querySelector("td")?.textContent === name)!
+          .querySelectorAll("td"),
+      ).map((td) => td.textContent);
+    expect(cells("因子A")[4]).toBe("-");
+    expect(cells("誤差")[4]).toBe("-");
 
     expect(screen.getByRole("img", { name: "要因効果図" })).toBeInTheDocument();
     expect(

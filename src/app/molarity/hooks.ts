@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
+import { calcMolarity } from "./calc";
 
 type FormValues = z.infer<typeof schema>;
 
@@ -43,42 +44,19 @@ export const useMolarityForm = () => {
   });
 
   const onSubmit: SubmitHandler<FormValues> = (data) => {
-    const massNum = parseFloat(data.mass);
-    const mwNum = parseFloat(data.molecularWeight);
-    const volumeNum = parseFloat(data.volume);
+    const calc = calcMolarity(
+      parseFloat(data.mass),
+      parseFloat(data.molecularWeight),
+      parseFloat(data.volume),
+    );
 
-    if (
-      !Number.isFinite(massNum) ||
-      !Number.isFinite(mwNum) ||
-      !Number.isFinite(volumeNum)
-    ) {
-      setCalcState({
-        ...initialCalcState,
-        calcError: "数値を入力してください。",
-      });
+    if (!calc.ok) {
+      setCalcState({ ...initialCalcState, calcError: calc.error });
       return;
     }
-
-    if (mwNum === 0) {
-      setCalcState({
-        ...initialCalcState,
-        calcError: "分子量が0のため計算できません。",
-      });
-      return;
-    }
-
-    if (volumeNum === 0) {
-      setCalcState({
-        ...initialCalcState,
-        calcError: "溶液量が0のため計算できません。",
-      });
-      return;
-    }
-
-    const molarConcentration = massNum / mwNum / (volumeNum / 1000);
 
     setCalcState({
-      molarConcentration,
+      molarConcentration: calc.molarConcentration,
       calcError: null,
     });
   };

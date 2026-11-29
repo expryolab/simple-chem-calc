@@ -31,12 +31,13 @@ const Page = () => {
         noValidate
       >
         <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
-          <label className="text-lg md:w-56 md:text-right">
+          <label htmlFor="desiredVolume" className="text-lg md:w-56 md:text-right">
             希望する溶液の量：
           </label>
           <div className="flex flex-col">
             <input
               className="w-full h-9 border border-gray-900 border-solid rounded-lg text-lg px-2 md:w-48"
+              id="desiredVolume"
               {...register("desiredVolume")}
             />
             {errors.desiredVolume?.message && (
@@ -47,12 +48,13 @@ const Page = () => {
           </div>
         </div>
         <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
-          <label className="text-lg md:w-56 md:text-right">
+          <label htmlFor="desiredConcentration" className="text-lg md:w-56 md:text-right">
             希望する溶液の濃度(%)：
           </label>
           <div className="flex flex-col">
             <input
               className="w-full h-9 border border-gray-900 border-solid rounded-lg text-lg px-2 md:w-48"
+              id="desiredConcentration"
               {...register("desiredConcentration")}
             />
             {errors.desiredConcentration?.message && (
@@ -63,12 +65,13 @@ const Page = () => {
           </div>
         </div>
         <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-3">
-          <label className="text-lg md:w-56 md:text-right">
+          <label htmlFor="stockConcentration" className="text-lg md:w-56 md:text-right">
             原液の濃度(%)：
           </label>
           <div className="flex flex-col">
             <input
               className="w-full h-9 border border-gray-900 border-solid rounded-lg text-lg px-2 md:w-48"
+              id="stockConcentration"
               {...register("stockConcentration")}
             />
             {errors.stockConcentration?.message && (
