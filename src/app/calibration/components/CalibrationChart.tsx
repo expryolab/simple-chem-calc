@@ -2,6 +2,7 @@
 
 import { formatTick, niceAxis } from "@/utils/chartAxis";
 import { formatSignificant } from "@/utils/chemistry";
+import { formatEquation } from "../equation";
 import type { CalibrationResult } from "../hooks";
 
 type Props = {
@@ -44,7 +45,7 @@ export const CalibrationChart = ({ result }: Props) => {
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       className="w-full h-auto max-w-2xl bg-white rounded-lg border border-gray-200"
       role="img"
-      aria-label={`検量線グラフ: y = ${formatSignificant(fit.slope)}x + ${formatSignificant(fit.intercept)}`}
+      aria-label={`検量線グラフ: ${formatEquation(fit)}`}
     >
       {/* プロット領域外にはみ出す線を切る */}
       <defs>
