@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ClipboardEvent } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MdOutlineCancel } from "react-icons/md";
 import { SubmitHandler, useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
 import { calcProportions, type ProportionResult } from "./calc";
+import {
+  parseClipboardTable,
+  toTitleValueRows,
+} from "@/utils/clipboardTable";
 
 export const schema = z.object({
   inputs: z
@@ -33,6 +37,8 @@ const Page = () => {
     control,
     register,
     handleSubmit,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -70,6 +76,32 @@ const Page = () => {
     remove(index);
   };
 
+  // Excel 等からコピーした複数セルを、フォーカス行から下へ上書きで流し込む
+  const handlePaste =
+    (startIndex: number, column: "title" | "value") =>
+    (e: ClipboardEvent<HTMLInputElement>) => {
+      const table = parseClipboardTable(e.clipboardData.getData("text/plain"));
+      if (!table) return; // 単一セルは通常の貼り付け
+      e.preventDefault();
+
+      const rows = toTitleValueRows(table, column);
+      const current = getValues("inputs");
+      const toAppend: FormValues["inputs"] = [];
+
+      rows.forEach((row, i) => {
+        const target = startIndex + i;
+        if (target < current.length) {
+          if (row.title !== undefined)
+            setValue(`inputs.${target}.inputTitle`, row.title, { shouldDirty: true });
+          if (row.value !== undefined)
+            setValue(`inputs.${target}.inputValue`, row.value, { shouldDirty: true });
+        } else {
+          toAppend.push({ inputTitle: row.title ?? "", inputValue: row.value ?? "" });
+        }
+      });
+      if (toAppend.length > 0) append(toAppend);
+    };
+
   return (
     <>
       <div className="flex flex-col md:flex-row">
@@ -84,12 +116,13 @@ const Page = () => {
           </div>
           <>
             {fields.map((x, index) => (
-              <div key={index} className="flex flex-row items-center my-2">
+              <div key={x.id} className="flex flex-row items-center my-2">
                 <div className="mr-2">
                   <input
                     aria-label={`${index + 1}行目の項目名`}
                     className="border border-gray-900 border-solid rounded-lg w-46"
                     {...register(`inputs.${index}.inputTitle`)}
+                    onPaste={handlePaste(index, "title")}
                   />
                 </div>
                 <div>
@@ -97,6 +130,7 @@ const Page = () => {
                     aria-label={`${index + 1}行目の値`}
                     className="border border-gray-900 border-solid rounded-lg w-36"
                     {...register(`inputs.${index}.inputValue`)}
+                    onPaste={handlePaste(index, "value")}
                   />
                   {errors.inputs?.[index]?.inputValue?.message && (
                     <p className="text-red-500">半角数字のみです。</p>
