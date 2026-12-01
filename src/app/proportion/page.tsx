@@ -76,7 +76,7 @@ const Page = () => {
         <div>
           <div className="flex flex-row items-center my-2">
             <label className="font-bold border-b-[3px] border-black inline-block mb-2 mr-2 w-46 ">
-              タイトル
+              項目
             </label>
             <label className="font-bold border-b-[3px] border-black inline-block mb-2 w-36 ">
               値
