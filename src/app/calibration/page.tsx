@@ -5,20 +5,12 @@ import "katex/dist/katex.min.css";
 
 import { Button } from "@/components/ui/Button";
 import { formatSignificant } from "@/utils/chemistry";
-import type { LinearFit } from "@/utils/regression";
 import { CalibrationChart } from "./components/CalibrationChart";
+import { formatEquation } from "./equation";
 import { useCalibrationForm } from "./hooks";
 
 const inputClass =
   "w-full h-9 border border-gray-900 border-solid rounded-lg text-lg px-2";
-
-/** y = ax + b を KaTeX 用の文字列にする（切片の符号を整える） */
-const equationTex = (fit: LinearFit): string => {
-  const a = formatSignificant(fit.slope);
-  if (fit.throughOrigin) return `y = ${a}x`;
-  const sign = fit.intercept < 0 ? "-" : "+";
-  return `y = ${a}x ${sign} ${formatSignificant(Math.abs(fit.intercept))}`;
-};
 
 const Page = () => {
   const {
@@ -204,7 +196,7 @@ const Page = () => {
         {!calcError && result && (
           <>
             <div className="text-lg">
-              <BlockMath math={equationTex(result.fit)} />
+              <BlockMath math={formatEquation(result.fit)} />
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 max-w-md">
               <dt className="font-bold">傾き a</dt>

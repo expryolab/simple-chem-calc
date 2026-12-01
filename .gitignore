@@ -35,3 +35,6 @@ bun-cache/
 *-ssh
 *-ssh.pub
 id_*
+
+# TypeScript incremental build cache
+*.tsbuildinfo

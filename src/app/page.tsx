@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PeriodicTable } from "@/components/periodic-table/PeriodicTable";
 
 export default function Home() {
   return (
@@ -6,17 +7,10 @@ export default function Home() {
       <h1 className="text-4xl font-bold leading-10 tracking-tight text-black ">
         実験室で使えるちょっと便利な計算ができるサイト
       </h1>
-      <div>
-        とりあえず実験計画法試してみたいという方は
-        <Link
-          href="/exp-design/orthogonal-array-l8"
-          className="whitespace-nowrap text-indigo-600 underline hover:text-indigo-800"
-        >
-          こちら
-        </Link>
-        からどうぞ
+      <div className="mt-6 mb-8 w-full">
+        <PeriodicTable />
       </div>
-      <div className="mt-6">
+      <div>
         <p className="text-lg font-medium">このサイトでできること</p>
         <ul className="list-disc pl-6 mt-2 space-y-1">
           <li>
@@ -95,6 +89,15 @@ export default function Home() {
             お酒に含まれるアルコール量を計算する
             <Link
               href="/bonus/alcohol"
+              className="ml-2 whitespace-nowrap text-indigo-600 underline hover:text-indigo-800"
+            >
+              こちら
+            </Link>
+          </li>
+          <li>
+            とりあえず実験計画法を試してみる
+            <Link
+              href="/exp-design/orthogonal-array-l8"
               className="ml-2 whitespace-nowrap text-indigo-600 underline hover:text-indigo-800"
             >
               こちら
