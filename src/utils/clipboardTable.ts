@@ -19,14 +19,23 @@ export function parseClipboardTable(text: string): string[][] | null {
   return lines.map((line) => line.split("\t").map((cell) => cell.trim()));
 }
 
+export type NumberCellOptions = {
+  /** true のとき末尾の「%」「％」を外して数値として扱う（% 入力欄向け）。 */
+  stripPercent?: boolean;
+};
+
 /** 数値セルから桁区切りのカンマと空白（全角含む）を取り除く。 */
-export function normalizeNumberCell(cell: string): string {
-  return cell.replace(/[,，\s　]/g, "");
+export function normalizeNumberCell(
+  cell: string,
+  { stripPercent = false }: NumberCellOptions = {},
+): string {
+  const normalized = cell.replace(/[,，\s　]/g, "");
+  return stripPercent ? normalized.replace(/[%％]$/, "") : normalized;
 }
 
 /** 正規化後のセルが数値として解釈できるか。 */
-export function isNumericCell(cell: string): boolean {
-  const normalized = normalizeNumberCell(cell);
+export function isNumericCell(cell: string, options: NumberCellOptions = {}): boolean {
+  const normalized = normalizeNumberCell(cell, options);
   return normalized !== "" && Number.isFinite(Number(normalized));
 }
 
@@ -42,19 +51,20 @@ export type PastedRow = { title?: string; value?: string };
 export function toTitleValueRows(
   table: string[][],
   focusedColumn: "title" | "value",
+  options: NumberCellOptions = {},
 ): PastedRow[] {
   const columnCount = Math.max(...table.map((row) => row.length));
 
   if (columnCount >= 2) {
     return table
-      .filter((row) => isNumericCell(row[1] ?? ""))
-      .map((row) => ({ title: row[0], value: normalizeNumberCell(row[1]) }));
+      .filter((row) => isNumericCell(row[1] ?? "", options))
+      .map((row) => ({ title: row[0], value: normalizeNumberCell(row[1], options) }));
   }
 
   if (focusedColumn === "value") {
     return table
-      .filter((row) => isNumericCell(row[0]))
-      .map((row) => ({ value: normalizeNumberCell(row[0]) }));
+      .filter((row) => isNumericCell(row[0], options))
+      .map((row) => ({ value: normalizeNumberCell(row[0], options) }));
   }
   return table.map((row) => ({ title: row[0] }));
 }

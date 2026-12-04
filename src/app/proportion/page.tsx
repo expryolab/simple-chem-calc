@@ -1,15 +1,12 @@
 "use client";
 
-import { useState, type ClipboardEvent } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MdOutlineCancel } from "react-icons/md";
 import { SubmitHandler, useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
 import { calcProportions, type ProportionResult } from "./calc";
-import {
-  parseClipboardTable,
-  toTitleValueRows,
-} from "@/utils/clipboardTable";
+import { createTitleValuePasteHandler } from "@/utils/titleValuePaste";
 import { SpreadsheetPasteNote } from "@/components/ui/SpreadsheetPasteNote";
 
 export const schema = z.object({
@@ -87,30 +84,7 @@ const Page = () => {
   };
 
   // Excel 等からコピーした複数セルを、フォーカス行から下へ上書きで流し込む
-  const handlePaste =
-    (startIndex: number, column: "title" | "value") =>
-    (e: ClipboardEvent<HTMLInputElement>) => {
-      const table = parseClipboardTable(e.clipboardData.getData("text/plain"));
-      if (!table) return; // 単一セルは通常の貼り付け
-      e.preventDefault();
-
-      const rows = toTitleValueRows(table, column);
-      const current = getValues("inputs");
-      const toAppend: FormValues["inputs"] = [];
-
-      rows.forEach((row, i) => {
-        const target = startIndex + i;
-        if (target < current.length) {
-          if (row.title !== undefined)
-            setValue(`inputs.${target}.inputTitle`, row.title, { shouldDirty: true });
-          if (row.value !== undefined)
-            setValue(`inputs.${target}.inputValue`, row.value, { shouldDirty: true });
-        } else {
-          toAppend.push({ inputTitle: row.title ?? "", inputValue: row.value ?? "" });
-        }
-      });
-      if (toAppend.length > 0) append(toAppend);
-    };
+  const handlePaste = createTitleValuePasteHandler({ getValues, setValue, append });
 
   return (
     <>

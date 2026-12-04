@@ -75,3 +75,17 @@ describe("toTitleValueRows", () => {
     ]);
   });
 });
+
+describe("stripPercent オプション", () => {
+  test("末尾の % / ％ を外して数値として扱う", () => {
+    expect(isNumericCell("25%", { stripPercent: true })).toBe(true);
+    expect(normalizeNumberCell("12.5 ％", { stripPercent: true })).toBe("12.5");
+    expect(toTitleValueRows([["水", "60%"], ["成分", "配合率"]], "title", { stripPercent: true })).toEqual([
+      { title: "水", value: "60" },
+    ]);
+  });
+
+  test("指定しなければ % 付きは数値として扱わない", () => {
+    expect(isNumericCell("25%")).toBe(false);
+  });
+});
