@@ -6,6 +6,8 @@ import { MdOutlineCancel } from "react-icons/md";
 import { SubmitHandler, useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
 import { calcPhr, type PhrResult } from "./calc";
+import { SpreadsheetPasteNote } from "@/components/ui/SpreadsheetPasteNote";
+import { createTitleValuePasteHandler } from "@/utils/titleValuePaste";
 
 export const schema = z.object({
   inputs: z
@@ -37,6 +39,9 @@ const Page = () => {
     control,
     register,
     handleSubmit,
+    getValues,
+    setValue,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -78,6 +83,20 @@ const Page = () => {
     append({ inputTitle: "", inputValue: "" });
   };
 
+  // 基準も含め、行数はそのままに全ボックスの値と計算結果・エラー表示を消す
+  const resetInputs = () => {
+    setBaseTitle("");
+    setBaseValue("");
+    reset({
+      inputs: getValues("inputs").map(() => ({ inputTitle: "", inputValue: "" })),
+    });
+    setCalcError(null);
+    setResult({ baseTitle: "", basePercent: 0, items: [] });
+  };
+
+  // Excel 等からコピーした複数セルを、フォーカス行から下へ上書きで流し込む
+  const handlePaste = createTitleValuePasteHandler({ getValues, setValue, append });
+
   const removeInput = (index: number) => {
     //指定した入力ボックスを削除
     remove(index);
@@ -85,6 +104,10 @@ const Page = () => {
 
   return (
     <>
+      <SpreadsheetPasteNote
+        columnsLabel="「項目・数量」の2列（または数量だけの1列）"
+        valueRule="数量は半角の数字のみ読み取ります（桁区切りの「,」は可）。「10 g」「25%」や全角数字などの行は読み飛ばされます。基準の項目・数量は貼り付けの対象外なので、上の欄に入力してください。"
+      />
       <div className="flex flex-col md:flex-row">
         <div>
           <div className="mb-4">
@@ -125,12 +148,13 @@ const Page = () => {
           </div>
           <>
             {fields.map((x, index) => (
-              <div key={index} className="flex flex-row items-center my-2">
+              <div key={x.id} className="flex flex-row items-center my-2">
                 <div className="mr-2">
                   <input
                     aria-label={`${index + 1}行目の項目名`}
                     className="border border-gray-900 border-solid rounded-lg w-46"
                     {...register(`inputs.${index}.inputTitle`)}
+                    onPaste={handlePaste(index, "title")}
                   />
                 </div>
                 <div>
@@ -138,6 +162,7 @@ const Page = () => {
                     aria-label={`${index + 1}行目の数量`}
                     className="border border-gray-900 border-solid rounded-lg w-36"
                     {...register(`inputs.${index}.inputValue`)}
+                    onPaste={handlePaste(index, "value")}
                   />
                   {errors.inputs?.[index]?.inputValue?.message && (
                     <p className="text-red-500">半角数字のみです。</p>
@@ -167,6 +192,15 @@ const Page = () => {
             >
               phrを計算
             </button>
+            <div className="mt-2">
+              <button
+                className="border-2 border-solid border-red-500 rounded-lg px-4 w-46 text-red-600"
+                type="button"
+                onClick={resetInputs}
+              >
+                値をリセット
+              </button>
+            </div>
           </>
         </div>
         <div>
@@ -178,7 +212,7 @@ const Page = () => {
               <p className="font-bold text-lg">
                 基準: {result.baseTitle} = 100
               </p>
-              <ul className="mt-2 text-lg space-y-1">
+              <ul className="mt-2 text-lg space-y-1" aria-label="計算結果">
                 <li className="flex flex-row space-x-2">
                   <span className="w-20 md:w-32">{result.baseTitle}</span>
                   <span className="w-24 md:w-32">phr: 100.0</span>

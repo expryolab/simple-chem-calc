@@ -6,6 +6,8 @@ import { MdOutlineCancel } from "react-icons/md";
 import { SubmitHandler, useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
 import { calcProportions, type ProportionResult } from "./calc";
+import { createTitleValuePasteHandler } from "@/utils/titleValuePaste";
+import { SpreadsheetPasteNote } from "@/components/ui/SpreadsheetPasteNote";
 
 export const schema = z.object({
   inputs: z
@@ -33,6 +35,9 @@ const Page = () => {
     control,
     register,
     handleSubmit,
+    getValues,
+    setValue,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -65,13 +70,25 @@ const Page = () => {
     append({ inputTitle: "", inputValue: "" });
   };
 
+  // 行数はそのままに、全ボックスの項目・値と計算結果・エラー表示を消す
+  const resetInputs = () => {
+    reset({
+      inputs: getValues("inputs").map(() => ({ inputTitle: "", inputValue: "" })),
+    });
+    setResult({ total: 0, items: [] });
+  };
+
   const removeInput = (index: number) => {
     //指定した入力ボックスを削除
     remove(index);
   };
 
+  // Excel 等からコピーした複数セルを、フォーカス行から下へ上書きで流し込む
+  const handlePaste = createTitleValuePasteHandler({ getValues, setValue, append });
+
   return (
     <>
+      <SpreadsheetPasteNote />
       <div className="flex flex-col md:flex-row">
         <div>
           <div className="flex flex-row items-center my-2">
@@ -84,12 +101,13 @@ const Page = () => {
           </div>
           <>
             {fields.map((x, index) => (
-              <div key={index} className="flex flex-row items-center my-2">
+              <div key={x.id} className="flex flex-row items-center my-2">
                 <div className="mr-2">
                   <input
                     aria-label={`${index + 1}行目の項目名`}
                     className="border border-gray-900 border-solid rounded-lg w-46"
                     {...register(`inputs.${index}.inputTitle`)}
+                    onPaste={handlePaste(index, "title")}
                   />
                 </div>
                 <div>
@@ -97,6 +115,7 @@ const Page = () => {
                     aria-label={`${index + 1}行目の値`}
                     className="border border-gray-900 border-solid rounded-lg w-36"
                     {...register(`inputs.${index}.inputValue`)}
+                    onPaste={handlePaste(index, "value")}
                   />
                   {errors.inputs?.[index]?.inputValue?.message && (
                     <p className="text-red-500">半角数字のみです。</p>
@@ -126,13 +145,30 @@ const Page = () => {
             >
               %に変換
             </button>
+            <div className="mt-2">
+              <button
+                className="border-2 border-solid border-red-500 rounded-lg px-4 w-46 text-red-600"
+                type="button"
+                onClick={resetInputs}
+              >
+                値をリセット
+              </button>
+            </div>
           </>
         </div>
         <div>
           {result.items.length > 0 && (
             <div className="mt-6 md:mt-0 md:ml-6">
-              <p className="font-bold">合計: {result.total}</p>
-              <ul className="mt-2">
+              {/* 左列の見出し行と同じ高さの余白を置き、合計を入力1行目に揃える */}
+              <div aria-hidden className="hidden md:flex flex-row items-center my-2">
+                <span className="invisible inline-block border-b-[3px] font-bold mb-2">
+                  項目
+                </span>
+              </div>
+              <p className="font-bold my-2 flex items-center min-h-[26px]">
+                合計: {result.total}
+              </p>
+              <ul className="mt-2" aria-label="計算結果">
                 {result.items.map((item, idx) => (
                   <li key={idx} className="flex flex-row space-x-2">
                     <span className="w-32">{item.title}</span>
