@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 import Page from "./page";
@@ -21,7 +21,9 @@ describe("実量 → % ページ", () => {
     await user.click(screen.getByRole("button", { name: "%に変換" }));
 
     expect(await screen.findByText("合計: 25")).toBeInTheDocument();
-    const items = screen.getAllByRole("listitem");
+    const items = within(
+      screen.getByRole("list", { name: "計算結果" }),
+    ).getAllByRole("listitem");
     expect(items.map((li) => li.textContent)).toEqual([
       "水割合: 50.0%",
       "エタノール割合: 30.0%",
@@ -38,6 +40,29 @@ describe("実量 → % ページ", () => {
     expect(screen.getAllByLabelText(/行目の値$/)).toHaveLength(4);
     await user.click(screen.getByRole("button", { name: "1行目を削除" }));
     expect(screen.getAllByLabelText(/行目の値$/)).toHaveLength(3);
+  });
+
+  test("値をリセットすると行数はそのままで入力と計算結果が消える", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+
+    for (const [i, row] of ROWS.entries()) {
+      await user.type(screen.getByLabelText(`${i + 1}行目の項目名`), row.title);
+      await user.type(screen.getByLabelText(`${i + 1}行目の値`), row.value);
+    }
+    await user.click(screen.getByRole("button", { name: "%に変換" }));
+    expect(await screen.findByText("合計: 25")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "入力ボックスを追加" }));
+
+    await user.click(screen.getByRole("button", { name: "値をリセット" }));
+
+    const titles = screen.getAllByLabelText(/行目の項目名$/);
+    const values = screen.getAllByLabelText(/行目の値$/);
+    expect(values).toHaveLength(4);
+    for (const input of [...titles, ...values]) {
+      expect(input).toHaveValue("");
+    }
+    expect(screen.queryByText(/^合計:/)).not.toBeInTheDocument();
   });
 
   test("数値以外の値はエラーを出して計算しない", async () => {

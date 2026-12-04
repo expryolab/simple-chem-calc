@@ -10,6 +10,7 @@ import {
   parseClipboardTable,
   toTitleValueRows,
 } from "@/utils/clipboardTable";
+import { SpreadsheetPasteNote } from "@/components/ui/SpreadsheetPasteNote";
 
 export const schema = z.object({
   inputs: z
@@ -39,6 +40,7 @@ const Page = () => {
     handleSubmit,
     getValues,
     setValue,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -69,6 +71,14 @@ const Page = () => {
   const addInput = () => {
     // 新しい入力ボックスを追加
     append({ inputTitle: "", inputValue: "" });
+  };
+
+  // 行数はそのままに、全ボックスの項目・値と計算結果・エラー表示を消す
+  const resetInputs = () => {
+    reset({
+      inputs: getValues("inputs").map(() => ({ inputTitle: "", inputValue: "" })),
+    });
+    setResult({ total: 0, items: [] });
   };
 
   const removeInput = (index: number) => {
@@ -104,6 +114,7 @@ const Page = () => {
 
   return (
     <>
+      <SpreadsheetPasteNote />
       <div className="flex flex-col md:flex-row">
         <div>
           <div className="flex flex-row items-center my-2">
@@ -160,13 +171,30 @@ const Page = () => {
             >
               %に変換
             </button>
+            <div className="mt-2">
+              <button
+                className="border-2 border-solid border-red-500 rounded-lg px-4 w-46 text-red-600"
+                type="button"
+                onClick={resetInputs}
+              >
+                値をリセット
+              </button>
+            </div>
           </>
         </div>
         <div>
           {result.items.length > 0 && (
             <div className="mt-6 md:mt-0 md:ml-6">
-              <p className="font-bold">合計: {result.total}</p>
-              <ul className="mt-2">
+              {/* 左列の見出し行と同じ高さの余白を置き、合計を入力1行目に揃える */}
+              <div aria-hidden className="hidden md:flex flex-row items-center my-2">
+                <span className="invisible inline-block border-b-[3px] font-bold mb-2">
+                  項目
+                </span>
+              </div>
+              <p className="font-bold my-2 flex items-center min-h-[26px]">
+                合計: {result.total}
+              </p>
+              <ul className="mt-2" aria-label="計算結果">
                 {result.items.map((item, idx) => (
                   <li key={idx} className="flex flex-row space-x-2">
                     <span className="w-32">{item.title}</span>
