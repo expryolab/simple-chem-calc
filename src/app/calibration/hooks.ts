@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useState, type ClipboardEvent } from "react";
 import { SubmitHandler, useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
 import {
@@ -10,6 +10,12 @@ import {
   type LinearFit,
   type Point,
 } from "@/utils/regression";
+import {
+  parseClipboardTable,
+  toNumberPairRows,
+  toTitleValueRows,
+  writePastedRows,
+} from "@/utils/clipboardTable";
 
 /** 濃度は 0 以上の半角数字 */
 const concentrationString = z
@@ -71,6 +77,9 @@ export const useCalibrationForm = () => {
     control,
     register,
     handleSubmit,
+    getValues,
+    setValue,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -85,6 +94,63 @@ export const useCalibrationForm = () => {
 
   const standardFields = useFieldArray({ control, name: "standards" });
   const sampleFields = useFieldArray({ control, name: "samples" });
+
+  // Excel 等からコピーした標準液（濃度・測定値）を、フォーカス行から下へ上書きで流し込む
+  const handleStandardPaste =
+    (startIndex: number, column: "x" | "y") =>
+    (e: ClipboardEvent<HTMLInputElement>) => {
+      const table = parseClipboardTable(e.clipboardData.getData("text/plain"));
+      if (!table) return; // 単一セルは通常の貼り付け
+      e.preventDefault();
+      writePastedRows(
+        toNumberPairRows(table, column),
+        startIndex,
+        getValues("standards").length,
+        (index, row) => {
+          if (row.x !== undefined)
+            setValue(`standards.${index}.x`, row.x, { shouldDirty: true });
+          if (row.y !== undefined)
+            setValue(`standards.${index}.y`, row.y, { shouldDirty: true });
+        },
+        (rows) =>
+          standardFields.append(rows.map((row) => ({ x: row.x ?? "", y: row.y ?? "" }))),
+      );
+    };
+
+  // 試料（試料名・測定値）も同様に流し込む
+  const handleSamplePaste =
+    (startIndex: number, column: "name" | "y") =>
+    (e: ClipboardEvent<HTMLInputElement>) => {
+      const table = parseClipboardTable(e.clipboardData.getData("text/plain"));
+      if (!table) return;
+      e.preventDefault();
+      writePastedRows(
+        toTitleValueRows(table, column === "name" ? "title" : "value"),
+        startIndex,
+        getValues("samples").length,
+        (index, row) => {
+          if (row.title !== undefined)
+            setValue(`samples.${index}.name`, row.title, { shouldDirty: true });
+          if (row.value !== undefined)
+            setValue(`samples.${index}.y`, row.value, { shouldDirty: true });
+        },
+        (rows) =>
+          sampleFields.append(
+            rows.map((row) => ({ name: row.title ?? "", y: row.value ?? "" })),
+          ),
+      );
+    };
+
+  // 軸ラベル・原点通過の設定は残し、標準液・試料の値と計算結果・エラー表示を消す（行数はそのまま）
+  const resetValues = () => {
+    const current = getValues();
+    reset({
+      ...current,
+      standards: current.standards.map(() => ({ ...emptyStandard })),
+      samples: current.samples.map(() => ({ ...emptySample })),
+    });
+    setCalcState({ result: null, calcError: null });
+  };
 
   const onSubmit: SubmitHandler<FormValues> = (data) => {
     const standards: Point[] = data.standards.map((s) => ({
@@ -139,6 +205,9 @@ export const useCalibrationForm = () => {
     sampleFields: sampleFields.fields,
     appendSample: () => sampleFields.append({ ...emptySample }),
     removeSample: sampleFields.remove,
+    handleStandardPaste,
+    handleSamplePaste,
+    resetValues,
     result: calcState.result,
     calcError: calcState.calcError,
   };

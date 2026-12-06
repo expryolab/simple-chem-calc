@@ -7,6 +7,7 @@ import type {
 import {
   parseClipboardTable,
   toTitleValueRows,
+  writePastedRows,
   type NumberCellOptions,
 } from "./clipboardTable";
 
@@ -38,21 +39,20 @@ export function createTitleValuePasteHandler({
       if (!table) return;
       e.preventDefault();
 
-      const rows = toTitleValueRows(table, column, options);
-      const current = getValues("inputs");
-      const toAppend: TitleValueFormValues["inputs"] = [];
-
-      rows.forEach((row, i) => {
-        const target = startIndex + i;
-        if (target < current.length) {
+      writePastedRows(
+        toTitleValueRows(table, column, options),
+        startIndex,
+        getValues("inputs").length,
+        (index, row) => {
           if (row.title !== undefined)
-            setValue(`inputs.${target}.inputTitle`, row.title, { shouldDirty: true });
+            setValue(`inputs.${index}.inputTitle`, row.title, { shouldDirty: true });
           if (row.value !== undefined)
-            setValue(`inputs.${target}.inputValue`, row.value, { shouldDirty: true });
-        } else {
-          toAppend.push({ inputTitle: row.title ?? "", inputValue: row.value ?? "" });
-        }
-      });
-      if (toAppend.length > 0) append(toAppend);
+            setValue(`inputs.${index}.inputValue`, row.value, { shouldDirty: true });
+        },
+        (rows) =>
+          append(
+            rows.map((row) => ({ inputTitle: row.title ?? "", inputValue: row.value ?? "" })),
+          ),
+      );
     };
 }
