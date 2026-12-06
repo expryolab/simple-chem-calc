@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-type ButtonVariant = "outline" | "solid";
+type ButtonVariant = "outline" | "solid" | "danger";
 type ButtonSize = "md";
 type ButtonTextSize = "sm" | "base" | "lg" | "xl" | "2xl";
 
@@ -28,6 +28,9 @@ const variants: Record<ButtonVariant, string> = {
     "border-2 border-solid border-indigo-500 text-indigo-600 " +
     "hover:bg-indigo-50",
   solid: "bg-indigo-600 text-white hover:bg-indigo-700",
+  danger:
+    "border-2 border-solid border-red-500 text-red-600 " +
+    "hover:bg-red-50",
 };
 
 const sizes: Record<ButtonSize, string> = {

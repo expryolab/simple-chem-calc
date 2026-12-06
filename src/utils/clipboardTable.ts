@@ -68,3 +68,51 @@ export function toTitleValueRows(
   }
   return table.map((row) => ({ title: row[0] }));
 }
+
+export type PastedPair = { x?: string; y?: string };
+
+/**
+ * 「x・y」の 2 列とも数値のフォーム（検量線の標準液など）向けに、パース済みの表を行データへ変換する。
+ * - 2 列以上: 1 列目を x、2 列目を y とする。どちらかが数値でない行（見出し行など）は読み飛ばす。
+ * - 1 列: フォーカスしている列（x / y）に入れる。数値でない行は読み飛ばす。
+ */
+export function toNumberPairRows(
+  table: string[][],
+  focusedColumn: "x" | "y",
+  options: NumberCellOptions = {},
+): PastedPair[] {
+  const columnCount = Math.max(...table.map((row) => row.length));
+
+  if (columnCount >= 2) {
+    return table
+      .filter((row) => isNumericCell(row[0], options) && isNumericCell(row[1] ?? "", options))
+      .map((row) => ({
+        x: normalizeNumberCell(row[0], options),
+        y: normalizeNumberCell(row[1], options),
+      }));
+  }
+
+  return table
+    .filter((row) => isNumericCell(row[0], options))
+    .map((row) => ({ [focusedColumn]: normalizeNumberCell(row[0], options) }));
+}
+
+/**
+ * 変換済みの行を startIndex から下へ上書きし、既存の行数を超えた分はまとめて追加する。
+ * フォームの書き込み方法（setValue / append）は呼び出し側から渡す。
+ */
+export function writePastedRows<T>(
+  rows: T[],
+  startIndex: number,
+  currentLength: number,
+  write: (index: number, row: T) => void,
+  appendRows: (rows: T[]) => void,
+): void {
+  const toAppend: T[] = [];
+  rows.forEach((row, i) => {
+    const target = startIndex + i;
+    if (target < currentLength) write(target, row);
+    else toAppend.push(row);
+  });
+  if (toAppend.length > 0) appendRows(toAppend);
+}

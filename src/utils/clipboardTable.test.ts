@@ -1,9 +1,11 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import {
   isNumericCell,
   normalizeNumberCell,
   parseClipboardTable,
+  toNumberPairRows,
   toTitleValueRows,
+  writePastedRows,
 } from "./clipboardTable";
 
 describe("parseClipboardTable", () => {
@@ -87,5 +89,50 @@ describe("stripPercent オプション", () => {
 
   test("指定しなければ % 付きは数値として扱わない", () => {
     expect(isNumericCell("25%")).toBe(false);
+  });
+});
+
+describe("toNumberPairRows", () => {
+  test("2 列はどちらかが数値でない行を飛ばし、マイナスと桁区切りを読む", () => {
+    expect(
+      toNumberPairRows(
+        [
+          ["濃度", "吸光度"],
+          ["0", "-0.002"],
+          ["1,000", "0.5"],
+          ["2", "N/A"],
+        ],
+        "x",
+      ),
+    ).toEqual([
+      { x: "0", y: "-0.002" },
+      { x: "1000", y: "0.5" },
+    ]);
+  });
+
+  test("1 列はフォーカス列に入れ、数値でない行を飛ばす", () => {
+    expect(toNumberPairRows([["吸光度"], ["0.1"], ["0.2"]], "y")).toEqual([
+      { y: "0.1" },
+      { y: "0.2" },
+    ]);
+  });
+});
+
+describe("writePastedRows", () => {
+  test("既存行は上書きし、超えた分はまとめて追加する", () => {
+    const write = vi.fn();
+    const append = vi.fn();
+    writePastedRows(["a", "b", "c"], 1, 3, write, append);
+    expect(write.mock.calls).toEqual([
+      [1, "a"],
+      [2, "b"],
+    ]);
+    expect(append).toHaveBeenCalledWith(["c"]);
+  });
+
+  test("追加がなければ append は呼ばない", () => {
+    const append = vi.fn();
+    writePastedRows(["a"], 0, 3, () => {}, append);
+    expect(append).not.toHaveBeenCalled();
   });
 });

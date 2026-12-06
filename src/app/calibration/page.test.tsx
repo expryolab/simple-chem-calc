@@ -181,4 +181,83 @@ describe("検量線作成ページ", () => {
       screen.getByRole("img", { name: "検量線グラフ: y = 0.2x - 0.02" }),
     ).toBeInTheDocument();
   });
+
+  test("値をリセットすると標準液・試料と計算結果が消え、設定と行数は残る", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+
+    await user.click(screen.getByLabelText("原点を通る直線にする（切片 0）"));
+    await fillStandards(user);
+    await user.type(screen.getByLabelText("試料1の名前"), "A");
+    await user.type(screen.getByLabelText("試料1の測定値"), "0.3");
+    await submit(user);
+    expect(await screen.findByText("傾き a")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "値をリセット" }));
+
+    const inputs = [
+      ...screen.getAllByLabelText(/^標準液\d+の(濃度|測定値)$/),
+      ...screen.getAllByLabelText(/^試料\d+の(名前|測定値)$/),
+    ];
+    expect(inputs).toHaveLength(12);
+    for (const input of inputs) expect(input).toHaveValue("");
+    expect(screen.getByLabelText("原点を通る直線にする（切片 0）")).toBeChecked();
+    expect(screen.getByLabelText("横軸（濃度）の名前と単位")).toHaveValue("濃度 (mg/L)");
+    expect(screen.queryByText("傾き a")).not.toBeInTheDocument();
+  });
+
+  describe("Excel からの貼り付け", () => {
+    test("標準液に 2 列を貼ると見出し行を飛ばし、足りない行を追加する", async () => {
+      const user = userEvent.setup();
+      render(<Page />);
+
+      await user.click(screen.getByLabelText("標準液1の濃度"));
+      await user.paste(
+        "濃度 (mg/L)\t吸光度\r\n0\t-0.002\r\n1\t0.21\r\n2\t0.39\r\n3\t0.61\r\n4\t0.80\r\n5\t1.01\r\n",
+      );
+
+      expect(screen.getAllByLabelText(/^標準液\d+の濃度$/)).toHaveLength(6);
+      expect(screen.getByLabelText("標準液1の濃度")).toHaveValue("0");
+      expect(screen.getByLabelText("標準液1の測定値")).toHaveValue("-0.002");
+      expect(screen.getByLabelText("標準液6の濃度")).toHaveValue("5");
+      expect(screen.getByLabelText("標準液6の測定値")).toHaveValue("1.01");
+    });
+
+    test("標準液の測定値列に 1 列を貼るとフォーカス行から上書きし、濃度は残る", async () => {
+      const user = userEvent.setup();
+      render(<Page />);
+
+      await user.type(screen.getByLabelText("標準液2の濃度"), "1");
+      await user.click(screen.getByLabelText("標準液2の測定値"));
+      await user.paste("0.21\n0.39\n");
+
+      expect(screen.getByLabelText("標準液1の測定値")).toHaveValue("");
+      expect(screen.getByLabelText("標準液2の濃度")).toHaveValue("1");
+      expect(screen.getByLabelText("標準液2の測定値")).toHaveValue("0.21");
+      expect(screen.getByLabelText("標準液3の測定値")).toHaveValue("0.39");
+    });
+
+    test("試料に「試料名・測定値」の 2 列を貼ると行を追加して入る", async () => {
+      const user = userEvent.setup();
+      render(<Page />);
+
+      await user.click(screen.getByLabelText("試料1の名前"));
+      await user.paste("試料\t吸光度\nA\t0.30\nB\t0.55\n");
+
+      expect(screen.getAllByLabelText(/^試料\d+の名前$/)).toHaveLength(2);
+      expect(screen.getByLabelText("試料1の名前")).toHaveValue("A");
+      expect(screen.getByLabelText("試料1の測定値")).toHaveValue("0.30");
+      expect(screen.getByLabelText("試料2の名前")).toHaveValue("B");
+      expect(screen.getByLabelText("試料2の測定値")).toHaveValue("0.55");
+    });
+
+    test("単一セルは通常どおり貼り付けられる", async () => {
+      const user = userEvent.setup();
+      render(<Page />);
+
+      await user.click(screen.getByLabelText("標準液1の測定値"));
+      await user.paste("0.123");
+      expect(screen.getByLabelText("標準液1の測定値")).toHaveValue("0.123");
+    });
+  });
 });

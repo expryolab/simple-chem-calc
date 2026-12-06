@@ -112,6 +112,15 @@ export const NaviBar = () => {
                 L(9)表
               </Link>
             </NavigationMenu.Link>
+            <NavigationMenu.Link asChild className="">
+              <Link
+                href="/exp-design/orthogonal-array-l18"
+                className="NavigationMenuSubRoot"
+              >
+                <CiViewTable className="inline-block mr-2 mb-1" />
+                L(18)表
+              </Link>
+            </NavigationMenu.Link>
           </NavigationMenu.Content>
         </NavigationMenu.Item>
         <NavigationMenu.Item className="relative">

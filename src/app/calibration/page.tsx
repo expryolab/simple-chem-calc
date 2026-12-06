@@ -4,6 +4,7 @@ import { BlockMath, InlineMath } from "react-katex";
 import "katex/dist/katex.min.css";
 
 import { Button } from "@/components/ui/Button";
+import { SpreadsheetPasteNote } from "@/components/ui/SpreadsheetPasteNote";
 import { formatSignificant } from "@/utils/chemistry";
 import { CalibrationChart } from "./components/CalibrationChart";
 import { formatEquation } from "./equation";
@@ -24,6 +25,9 @@ const Page = () => {
     sampleFields,
     appendSample,
     removeSample,
+    handleStandardPaste,
+    handleSamplePaste,
+    resetValues,
     result,
     calcError,
   } = useCalibrationForm();
@@ -33,6 +37,11 @@ const Page = () => {
       <p>
         標準液の濃度と測定値（吸光度・ピーク面積など）から最小二乗法で検量線を引き、試料の濃度を求めます。
       </p>
+
+      <SpreadsheetPasteNote
+        columnsLabel="標準液は「濃度・測定値」、試料は「試料名・測定値」の2列（または1列だけ）"
+        valueRule="数値は半角の数字のみ読み取ります（桁区切りの「,」、測定値のマイナスは可）。「0.5 mg/L」や全角数字などの行は読み飛ばされます。"
+      />
 
       <form
         className="space-y-6 max-w-2xl"
@@ -86,6 +95,7 @@ const Page = () => {
                   aria-label={`標準液${index + 1}の濃度`}
                   placeholder="例: 0.5"
                   {...register(`standards.${index}.x`)}
+                  onPaste={handleStandardPaste(index, "x")}
                 />
                 {errors.standards?.[index]?.x?.message && (
                   <p className="text-red-500 text-sm mt-1">
@@ -100,6 +110,7 @@ const Page = () => {
                   aria-label={`標準液${index + 1}の測定値`}
                   placeholder="例: 0.123"
                   {...register(`standards.${index}.y`)}
+                  onPaste={handleStandardPaste(index, "y")}
                 />
                 {errors.standards?.[index]?.y?.message && (
                   <p className="text-red-500 text-sm mt-1">
@@ -149,6 +160,7 @@ const Page = () => {
                 aria-label={`試料${index + 1}の名前`}
                 placeholder={`試料${index + 1}`}
                 {...register(`samples.${index}.name`)}
+                onPaste={handleSamplePaste(index, "name")}
               />
               <div>
                 <input
@@ -157,6 +169,7 @@ const Page = () => {
                   aria-label={`試料${index + 1}の測定値`}
                   placeholder="例: 0.234"
                   {...register(`samples.${index}.y`)}
+                  onPaste={handleSamplePaste(index, "y")}
                 />
                 {errors.samples?.[index]?.y?.message && (
                   <p className="text-red-500 text-sm mt-1">
@@ -179,9 +192,14 @@ const Page = () => {
           </Button>
         </section>
 
-        <Button type="submit" variant="solid" textSize="lg">
-          検量線を作成
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" variant="solid" textSize="lg">
+            検量線を作成
+          </Button>
+          <Button type="button" variant="danger" textSize="lg" onClick={resetValues}>
+            値をリセット
+          </Button>
+        </div>
       </form>
 
       {/* 結果 */}

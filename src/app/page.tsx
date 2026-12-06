@@ -68,7 +68,7 @@ export default function Home() {
             </Link>
           </li>
           <li>
-            実験計画法の直交表（L8表・L9表）を確認する
+            実験計画法の直交表（L8表・L9表・L18表）を確認する
             <Link
               href="/exp-design/orthogonal-array-l8"
               className="ml-2 whitespace-nowrap text-indigo-600 underline hover:text-indigo-800"
