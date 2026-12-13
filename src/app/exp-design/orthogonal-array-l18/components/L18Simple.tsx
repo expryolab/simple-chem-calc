@@ -1,17 +1,13 @@
 "use client";
 
-import React, { useMemo, useState, type ClipboardEvent } from "react";
+import { RunResultsInput } from "@/app/exp-design/components/RunResultsInput";
+import React, { useMemo, useState } from "react";
 import {
   ContributionChart,
   MainEffectsChart,
   type FactorEffect,
 } from "@/app/exp-design/components/OrthogonalArrayCharts";
 import { formatContribution } from "@/app/exp-design/components/format";
-import {
-  isNumericCell,
-  normalizeNumberCell,
-  parseClipboardTable,
-} from "@/utils/clipboardTable";
 import {
   computeL18Anova,
   L18,
@@ -114,33 +110,6 @@ export default function L18Simple() {
     setThreeLevel((prev) => prev.filter((f) => f.id !== id));
   const updateThreeLevel = (id: string, patch: Partial<ThreeLevelFactor>) =>
     setThreeLevel((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
-
-  const setResult = (idx: number, value: string) =>
-    setResults((prev) => {
-      const next = [...prev];
-      next[idx] = value === "" ? null : parseFloat(value);
-      return next;
-    });
-
-  // Excel 等からコピーした結果の列を、フォーカスした Run から下へ流し込む（19 個目以降は捨てる）
-  const handleResultPaste =
-    (startIndex: number) => (e: ClipboardEvent<HTMLInputElement>) => {
-      const table = parseClipboardTable(e.clipboardData.getData("text/plain"));
-      if (!table) return; // 単一セルは通常の貼り付け
-      e.preventDefault();
-      // 複数列をコピーした場合は最後の列を結果とみなす（「Run・結果」の2列など）
-      const values = table
-        .map((row) => row[row.length - 1] ?? "")
-        .filter((cell) => isNumericCell(cell))
-        .map((cell) => parseFloat(normalizeNumberCell(cell)));
-      setResults((prev) => {
-        const next = [...prev];
-        values.forEach((v, i) => {
-          if (startIndex + i < next.length) next[startIndex + i] = v;
-        });
-        return next;
-      });
-    };
 
   return (
     <div className="mx-auto p-6 space-y-6">
@@ -295,31 +264,12 @@ export default function L18Simple() {
       </section>
 
       {/* 結果入力 */}
-      <section className="bg-white rounded-2xl shadow p-4">
-        <h2 className="font-semibold">実験結果の入力</h2>
-        <p className="text-xs text-gray-500 mt-1">
-          各実験ランの結果（応答値）を入力してください。Excel・Googleスプレッドシートで結果の列（縦18セル）をコピーし、Run 1 の欄に貼り付けるとまとめて入力できます。
-        </p>
-        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-          {results.map((result, idx) => (
-            <div key={idx} className="flex items-center gap-2">
-              <label htmlFor={`l18-run-${idx + 1}`} className="text-sm font-medium w-16 shrink-0">
-                Run {idx + 1}:
-              </label>
-              <input
-                id={`l18-run-${idx + 1}`}
-                type="number"
-                step="any"
-                className="min-w-0 flex-1 border rounded-lg px-3 py-2 text-sm"
-                value={result ?? ""}
-                onChange={(e) => setResult(idx, e.target.value)}
-                onPaste={handleResultPaste(idx)}
-                placeholder="結果値"
-              />
-            </div>
-          ))}
-        </div>
-      </section>
+      <RunResultsInput
+        idPrefix="l18"
+        results={results}
+        onChange={setResults}
+        gridClassName="md:grid-cols-3"
+      />
 
       {/* 分散分析表 */}
       {anova && (

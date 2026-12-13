@@ -1,6 +1,7 @@
 "use client";
 
 //生成AIコード
+import { RunResultsInput } from "@/app/exp-design/components/RunResultsInput";
 import React, { useMemo, useState } from "react";
 import { computeL8Anova, L8 } from "../anova";
 import {
@@ -195,36 +196,12 @@ export default function L8Simple() {
       </section>
 
       {/* 結果入力 */}
-      <section className="bg-white rounded-2xl shadow p-4">
-        <h2 className="font-semibold">実験結果の入力</h2>
-        <p className="text-xs text-gray-500 mt-1">
-          各実験ランの結果（応答値）を入力してください。
-        </p>
-        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-4">
-          {results.map((result, idx) => (
-            <div key={idx} className="flex items-center gap-2">
-              <label className="text-sm font-medium w-16 shrink-0">
-                Run {idx + 1}:
-              </label>
-              <input
-                type="number"
-                step="any"
-                className="min-w-0 flex-1 border rounded-lg px-3 py-2 text-sm"
-                value={result ?? ""}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setResults((prev) => {
-                    const newResults = [...prev];
-                    newResults[idx] = val === "" ? null : parseFloat(val);
-                    return newResults;
-                  });
-                }}
-                placeholder="結果値"
-              />
-            </div>
-          ))}
-        </div>
-      </section>
+      <RunResultsInput
+        idPrefix="l8"
+        results={results}
+        onChange={setResults}
+        gridClassName="md:grid-cols-4"
+      />
 
       {/* 分散分析表 */}
       {anovaTable && (

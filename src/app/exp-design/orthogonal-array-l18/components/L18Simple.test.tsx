@@ -132,5 +132,23 @@ describe("L18Simple", () => {
       expect(screen.getByLabelText("Run 17:")).toHaveValue(1200);
       expect(screen.getByLabelText("Run 18:")).toHaveValue(35.5);
     });
+
+    test("値をリセットすると結果だけ消え、因子の定義は残る", async () => {
+      const user = userEvent.setup();
+      render(<L18Simple />);
+
+      await defineFactors(user);
+      await user.click(screen.getByLabelText("Run 1:"));
+      await user.paste(RESULTS.join("\n"));
+      await user.click(screen.getByRole("button", { name: "値をリセット" }));
+
+      for (const input of screen.getAllByPlaceholderText("結果値")) {
+        expect(input).toHaveValue(null);
+      }
+      expect(
+        screen.queryByRole("heading", { name: "分散分析表（ANOVA）" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByDisplayValue("温度")).toBeInTheDocument();
+    });
   });
 });
