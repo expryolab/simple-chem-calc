@@ -234,3 +234,38 @@ describe("L8Interaction: 分散分析とグラフ", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("L8Interaction: 貼り付けとリセット", () => {
+  test("結果の列を Run 1 に貼ると8ランすべてに入り、分散分析表が出る", async () => {
+    const user = userEvent.setup();
+    render(<L8Interaction />);
+    await setUp(user);
+
+    await user.click(screen.getByLabelText("Run 1:"));
+    await user.paste(`結果\r\n${RESULTS_INTERACTION.join("\r\n")}\r\n`);
+
+    expect(screen.getByLabelText("Run 1:")).toHaveValue(Number(RESULTS_INTERACTION[0]));
+    expect(screen.getByLabelText("Run 8:")).toHaveValue(Number(RESULTS_INTERACTION[7]));
+    expect(
+      screen.getByRole("heading", { name: "分散分析表（ANOVA）" }),
+    ).toBeInTheDocument();
+  });
+
+  test("値をリセットすると結果だけ消え、因子の定義は残る", async () => {
+    const user = userEvent.setup();
+    render(<L8Interaction />);
+    await setUp(user);
+    await user.click(screen.getByLabelText("Run 1:"));
+    await user.paste(RESULTS_INTERACTION.join("\n"));
+
+    await user.click(screen.getByRole("button", { name: "値をリセット" }));
+
+    for (const input of screen.getAllByPlaceholderText("結果値")) {
+      expect(input).toHaveValue(null);
+    }
+    expect(
+      screen.queryByRole("heading", { name: "分散分析表（ANOVA）" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByPlaceholderText("因子名 (例: 温度)")[0]).toHaveValue("温度");
+  });
+});
