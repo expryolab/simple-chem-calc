@@ -23,6 +23,9 @@ const Page = () => {
           <FaTwitter className="text-indigo-500" />
         </a>
       </p>
+      <p className="mt-8 text-xs text-zinc-400">
+        バージョン {process.env.APP_VERSION}
+      </p>
     </div>
   );
 };

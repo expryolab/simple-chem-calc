@@ -9,10 +9,12 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
         <div className="min-w-0 flex-1">{children}</div>
         <div className="shrink-0">
           <Image
-            src="/alcohol-1.png"
+            src="/alcohol-1.webp"
             alt="お酒のイラスト"
-            width={200}
-            height={200}
+            width={600}
+            height={327}
+            // 軽量化済みの画像をそのまま使い、オフライン用の precache から表示できるようにする
+            unoptimized
             className="h-auto w-32 md:w-[200px]"
           />
         </div>
