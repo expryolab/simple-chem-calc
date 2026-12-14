@@ -1,6 +1,6 @@
 ---
 name: commit-rules
-description: Git commit rules for simple-chem-calc — pre-commit checks (tests, tsc, scoped lint), files to keep out of commits, and the one-line `prefix: content` English message format. Use this skill whenever you are about to run `git commit` in this repository, or the user says コミット / commit / コミットして / コミットメッセージ, even if they don't mention any rules. Also consult it before pushing or when asked how commits work in this repo.
+description: Git commit rules for simple-chem-calc — pre-commit checks (tests, tsc, scoped lint), files to keep out of commits, and the one-line `prefix: content` English message format. Use this skill whenever you are about to run `git commit` in this repository, or the user says コミット / commit / コミットして / コミットメッセージ, even if they don't mention any rules. Also consult it before pushing, before opening a develop → main pull request (it bumps the app version), or when asked how commits work in this repo.
 ---
 
 # Commit rules for simple-chem-calc
@@ -62,3 +62,14 @@ EOF
 ## After committing
 
 Run `git log --oneline -3` and `git status -sb`. Report the new commit hash and whether `develop` is now ahead of `origin/develop`, so the user knows a push is still pending.
+
+## Before a develop → main pull request: bump the version
+
+Every develop → main merge is a production deploy on Vercel, and each one counts up the version shown to users on the about page (`v0.01.05` style, formatted from `package.json`'s `version` in `next.config.ts`). So when the user asks for a develop → main PR, bump the version first, on `develop`:
+
+1. Run `bun run version:patch`. It raises the last number only (`0.1.4` → `0.1.5`, shown as `v0.01.05`) and changes `package.json` alone: no git tag, no commit.
+   - Run `bun run version:minor` instead (`0.1.5` → `0.2.0`) only when the user asks for a minor version up. Never change the major number unless the user asks.
+2. Commit just `package.json` as its own commit, following the rules above: `chore: bump version to v0.01.05`, using the displayed form of the new version.
+3. Push `develop` (the PR request covers this push), then open the PR. Mention the new version in the PR title or description.
+
+Bump once per PR. If a develop → main PR is already open and more commits are added to it, don't bump again. Don't bump for ordinary commits or pushes to `develop`: those are preview deploys, not releases.
