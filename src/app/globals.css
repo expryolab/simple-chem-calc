@@ -46,7 +46,7 @@ body {
     @apply text-black text-3xl flex items-center gap-2 h-12 px-3 rounded-md;
   }
   .NavigationMenuSubRoot {
-    @apply text-black text-xl flex items-center gap-2 h-12 px-3 rounded-md;
+    @apply text-black text-xl leading-snug flex items-center gap-2 min-h-12 px-3 py-2 rounded-md [&>svg]:shrink-0;
   }
   .NavigationMenuList {
     @apply flex space-x-1;
@@ -54,6 +54,6 @@ body {
   .NavigationMenuLink {
   }
   .NavigationMenuContent {
-    @apply absolute top-full left-0 bg-white shadow-lg rounded-md p-2 z-50;
+    @apply absolute top-full left-0 bg-white shadow-lg rounded-md p-2 z-50 flex flex-col gap-2;
   }
 }
