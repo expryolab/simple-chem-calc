@@ -143,6 +143,15 @@ export const NaviBar = () => {
                 お酒に含まれるアルコール量は？
               </Link>
             </NavigationMenu.Link>
+            <NavigationMenu.Link asChild className="">
+              <Link
+                href="/bonus/boiling-point"
+                className="NavigationMenuSubRoot"
+              >
+                <RiScales2Fill className="inline-block mr-2 mb-1" />
+                山の上では何℃で沸騰する？
+              </Link>
+            </NavigationMenu.Link>
             {/* <NavigationMenu.Link asChild className="">
               <Link href="/bonus/jyotai" className="NavigationMenuSubRoot">
                 <RiScales2Fill className="inline-block mr-2 mb-1" />
