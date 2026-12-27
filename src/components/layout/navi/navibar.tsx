@@ -2,13 +2,17 @@
 import { FaCalculator } from "react-icons/fa";
 import { MdOutlineScale } from "react-icons/md";
 import { MdScale } from "react-icons/md";
-import { RiScales2Fill } from "react-icons/ri";
 import { CiBeaker1 } from "react-icons/ci";
 import { IoIosBeaker } from "react-icons/io";
 import { CiViewTable } from "react-icons/ci";
 import { MdScience, MdShowChart } from "react-icons/md";
 import { GiWeightScale } from "react-icons/gi";
-import { LuFlaskConical } from "react-icons/lu";
+import {
+  LuCookingPot,
+  LuFlaskConical,
+  LuMountainSnow,
+  LuWine,
+} from "react-icons/lu";
 import { TbMatrix } from "react-icons/tb";
 import * as NavigationMenu from "@radix-ui/react-navigation-menu";
 import Link from "next/link";
@@ -133,14 +137,23 @@ export const NaviBar = () => {
                 href="/bonus/serving-scale"
                 className="NavigationMenuSubRoot"
               >
-                <RiScales2Fill className="inline-block mr-2 mb-1" />
+                <LuCookingPot className="inline-block mr-2 mb-1" />
                 料理を作る時の分量調整
               </Link>
             </NavigationMenu.Link>
             <NavigationMenu.Link asChild className="">
               <Link href="/bonus/alcohol" className="NavigationMenuSubRoot">
-                <RiScales2Fill className="inline-block mr-2 mb-1" />
+                <LuWine className="inline-block mr-2 mb-1" />
                 お酒に含まれるアルコール量は？
+              </Link>
+            </NavigationMenu.Link>
+            <NavigationMenu.Link asChild className="">
+              <Link
+                href="/bonus/boiling-point"
+                className="NavigationMenuSubRoot"
+              >
+                <LuMountainSnow className="inline-block mr-2 mb-1" />
+                山の上では何℃で沸騰する？
               </Link>
             </NavigationMenu.Link>
             {/* <NavigationMenu.Link asChild className="">

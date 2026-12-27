@@ -95,6 +95,15 @@ export default function Home() {
             </Link>
           </li>
           <li>
+            標高と水の沸点の関係をグラフで見る
+            <Link
+              href="/bonus/boiling-point"
+              className="ml-2 whitespace-nowrap text-indigo-600 underline hover:text-indigo-800"
+            >
+              こちら
+            </Link>
+          </li>
+          <li>
             とりあえず実験計画法を試してみる
             <Link
               href="/exp-design/orthogonal-array-l8"
