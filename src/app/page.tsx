@@ -104,6 +104,15 @@ export default function Home() {
             </Link>
           </li>
           <li>
+            身長と体重からBMIを計算する
+            <Link
+              href="/bonus/bmi"
+              className="ml-2 whitespace-nowrap text-indigo-600 underline hover:text-indigo-800"
+            >
+              こちら
+            </Link>
+          </li>
+          <li>
             とりあえず実験計画法を試してみる
             <Link
               href="/exp-design/orthogonal-array-l8"
