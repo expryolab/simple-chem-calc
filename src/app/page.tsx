@@ -59,6 +59,15 @@ export default function Home() {
             </Link>
           </li>
           <li>
+            化学式からモル質量を計算する
+            <Link
+              href="/molar-mass"
+              className="ml-2 whitespace-nowrap text-indigo-600 underline hover:text-indigo-800"
+            >
+              こちら
+            </Link>
+          </li>
+          <li>
             モル濃度を計算する
             <Link
               href="/molarity"

@@ -8,6 +8,7 @@ import { CiViewTable } from "react-icons/ci";
 import { MdScience, MdShowChart } from "react-icons/md";
 import { GiWeightScale } from "react-icons/gi";
 import {
+  LuAtom,
   LuCookingPot,
   LuFlaskConical,
   LuMountainSnow,
@@ -66,6 +67,12 @@ export const NaviBar = () => {
               <Link href="/dilution" className="NavigationMenuSubRoot">
                 <IoIosBeaker className="inline-block mr-2 mb-1" />
                 希釈計算
+              </Link>
+            </NavigationMenu.Link>
+            <NavigationMenu.Link asChild className="">
+              <Link href="/molar-mass" className="NavigationMenuSubRoot">
+                <LuAtom className="inline-block mr-2 mb-1" />
+                モル質量計算
               </Link>
             </NavigationMenu.Link>
             <NavigationMenu.Link asChild className="">
