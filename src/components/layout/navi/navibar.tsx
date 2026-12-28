@@ -11,6 +11,7 @@ import {
   LuCookingPot,
   LuFlaskConical,
   LuMountainSnow,
+  LuPersonStanding,
   LuWine,
 } from "react-icons/lu";
 import { TbMatrix } from "react-icons/tb";
@@ -154,6 +155,12 @@ export const NaviBar = () => {
               >
                 <LuMountainSnow className="inline-block mr-2 mb-1" />
                 山の上では何℃で沸騰する？
+              </Link>
+            </NavigationMenu.Link>
+            <NavigationMenu.Link asChild className="">
+              <Link href="/bonus/bmi" className="NavigationMenuSubRoot">
+                <LuPersonStanding className="inline-block mr-2 mb-1" />
+                身長と体重からBMIを計算
               </Link>
             </NavigationMenu.Link>
             {/* <NavigationMenu.Link asChild className="">
